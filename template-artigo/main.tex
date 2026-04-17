@@ -1,0 +1,104 @@
+\documentclass[12pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{geometry}
+\usepackage{float}
+\usepackage{url}
+\usepackage{setspace}
+\usepackage{natbib}
+
+\geometry{margin=2.5cm}
+\onehalfspacing
+
+\title{Análise de Algoritmos de Busca no Problema das Luzes (Lights Out)}
+\author{
+    Cleberson Leandro Pertile\\
+    Universidade Tuiuti do Paraná\\
+    Bacharelado em Ciência da Computação\\
+    \texttt{cleberson.pertile@utp.edu.br}
+}
+\date{2026}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Este relatório descreve a modelagem do Problema das Luzes (Lights Out) como busca em espaço de estados e compara busca em largura, profundidade, gulosa, A*, subida da colina e recozimento simulado. São discutidos tempo de execução, comprimento da solução e limitações à medida que o tamanho do tabuleiro cresce.
+\end{abstract}
+
+\section{Introdução}
+
+Dado um tabuleiro $N \times N$, cada célula indica luz apagada (0) ou acesa (1). Ao acionar uma célula, ela e seus vizinhos ortogonais alternam estado. O objetivo é atingir o estado em que todas as células estão acesas, com o menor número de ações. O trabalho implementa várias estratégias de busca sobre essa formulação \citep{russell2021}.
+
+\section{Fundamentação Teórica}
+
+A \textbf{busca em largura} (BFS) explora por camadas e, com custo unitário por ação, encontra solução com número mínimo de cliques quando o estado objetivo é alcançado. A \textbf{busca em profundidade} (DFS) prioriza um ramo da árvore de busca; a primeira solução encontrada não é necessariamente ótima.
+
+A \textbf{busca gulosa} expande o estado que minimiza uma heurística $h$; aqui usou-se o número de luzes apagadas. Essa $h$ não garante admissibilidade neste domínio, pois um clique altera várias células ao mesmo tempo. O \textbf{A*} usa $f(n)=g(n)+h(n)$ com o mesmo $h$; sem heurística admissível, a otimalidade em relação ao BFS não é garantida \citep{hart1968}.
+
+\textbf{Subida da colina} e \textbf{recozimento simulado} tratam o problema como otimização local sobre a mesma vizinhança (aplicar um clique), minimizando o número de células apagadas. São sensíveis a platôs e ótimos locais.
+
+\section{Metodologia}
+
+O estado foi representado por matriz de inteiros; a chave para conjuntos de visitados foi a matriz congelada em tuplas. Para cada estado, os sucessores são os $N^2$ tabuleiros obtidos ao clicar em cada posição.
+
+Foram geradas instâncias com tabuleiro inicial todo zero e, opcionalmente, inicial aleatório com semente fixa. Os experimentos foram executados com o script \texttt{experimentos.py}, registrando tempo de parede e número de passos da sequência retornada. Tamanhos $N \in \{2,3,5,7,10\}$ foram considerados; para buscas exaustivas, valores maiores de $N$ podem não terminar em tempo útil, o que também é reportado.
+
+\section{Resultados}
+
+A Tabela~\ref{tab:passos} resume execuções ilustrativas no ambiente de desenvolvimento (inicial todo zero). Os tempos absolutos variam conforme hardware; o foco é comparar ordens de grandeza e existência de solução.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{lccc}
+\toprule
+Algoritmo & $N=2$ passos & $N=3$ passos & Observação \\
+\midrule
+BFS & 4 & 5 & referência de otimalidade (menos cliques) \\
+DFS & 4 & 63 & solução não ótima em $N=3$ \\
+Gulosa & 4 & 5 & coincide com BFS nestes casos \\
+A* & 4 & 5 & coincide com BFS nestes casos \\
+Subida da colina & --- & --- & falha frequentemente (mínimo local) \\
+Recozimento simulado & varia & varia & depende de semente e parâmetros \\
+\bottomrule
+\end{tabular}
+\caption{Comprimento da solução ou falha (inicial todo zero; valores obtidos com a implementação entregue).}
+\label{tab:passos}
+\end{table}
+
+Para $N \geq 5$, a BFS tende a exaurir memória ou tempo porque o espaço de estados tem até $2^{N^2}$ configurações. Nesses casos, o relatório recomenda priorizar busca local ou aceitar limites explícitos de tempo, documentando a limitação.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{lcc}
+\toprule
+Métrica & BFS / DFS / Gulosa / A* & Busca local \\
+\midrule
+Garantia de solução mínima & BFS sim; demais não garantido & Não \\
+Memória & cresce com estados visitados & baixa (um estado corrente) \\
+\bottomrule
+\end{tabular}
+\caption{Resumo qualitativo.}
+\label{tab:qual}
+\end{table}
+
+\section{Discussão}
+
+O crescimento exponencial do espaço de estados explica o colapso da viabilidade da BFS para tabuleiros maiores. A DFS pode achar solução rápido em algumas ordens de expansão, mas o comprimento pode ser muito pior que o ótimo. A gulosa e o A* com $h$ igual ao número de luzes apagadas comportaram-se bem nos exemplos pequenos, mas a heurística não assegura admissibilidade; outros tabuleiros iniciais podem revelar diferença em relação ao BFS.
+
+A subida da colina falhou no exemplo $2 \times 2$ com inicial zero: não há movimento que reduza estritamente o número de zeros a partir desse estado sem um trajeto que primeiro piore e depois melhore, o que esse algoritmo não faz. O recozimento simulado, ao aceitar piores movimentos com certa probabilidade, conseguiu encontrar solução nesse caso, ao custo de sequências longas e não ótimas.
+
+\section{Conclusão}
+
+As buscas em grafo explícito (BFS, DFS, gulosa, A*) são adequadas para $N$ pequeno, sendo a BFS a referência para número mínimo de cliques. Para $N$ grande, apenas estratégias que não enumeram o espaço completo permanecem práticas, com sacrifício de garantias. A escolha do método deve alinhar requisitos de otimalidade, tempo e memória disponíveis.
+
+\bibliographystyle{plainnat}
+\bibliography{referencias}
+
+\end{document}
