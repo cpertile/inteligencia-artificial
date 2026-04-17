@@ -48,51 +48,57 @@ A \textbf{busca gulosa} expande o estado que minimiza uma heurística $h$; aqui 
 
 O estado foi representado por matriz de inteiros; a chave para conjuntos de visitados foi a matriz congelada em tuplas. Para cada estado, os sucessores são os $N^2$ tabuleiros obtidos ao clicar em cada posição.
 
-Foram geradas instâncias com tabuleiro inicial todo zero e, opcionalmente, inicial aleatório com semente fixa. Os experimentos foram executados com o script \texttt{experimentos.py}, registrando tempo de parede e número de passos da sequência retornada. Tamanhos $N \in \{2,3,5,7,10\}$ foram considerados; para buscas exaustivas, valores maiores de $N$ podem não terminar em tempo útil, o que também é reportado.
+Foram geradas instâncias com tabuleiro inicial todo zero e, opcionalmente, inicial aleatório com semente fixa. Os experimentos foram executados com o script \texttt{experimentos.py}, em lote via \texttt{rodar\_bateria.py}, registrando tempo de parede e número de passos. Usou-se semente \texttt{42} no recozimento simulado. Para BFS com $N \geq 5$ e para outras buscas em grafo com $N \in \{7,10\}$, aplicou-se limite de tempo por execução (interrupção após cerca de 25--120\,s conforme o par); execuções interrompidas aparecem como ``---'' ou ``$>25$\,s'' nas tabelas. Tamanhos $N \in \{2,3,5,7,10\}$ foram considerados.
 
 \section{Resultados}
 
-A Tabela~\ref{tab:passos} resume execuções ilustrativas no ambiente de desenvolvimento (inicial todo zero). Os tempos absolutos variam conforme hardware; o foco é comparar ordens de grandeza e existência de solução.
+As Tabelas~\ref{tab:passos} e~\ref{tab:qual} resumem uma bateria no ambiente local (inicial todo zero, semente fixa onde aplicável). Os tempos absolutos variam com o hardware; o foco é comparar comprimento da solução, sucesso e ordem de grandeza do tempo.
 
 \begin{table}[H]
 \centering
-\begin{tabular}{lccc}
+\small
+\begin{tabular}{lccccc}
 \toprule
-Algoritmo & $N=2$ passos & $N=3$ passos & Observação \\
+Algoritmo & $N=2$ & $N=3$ & $N=5$ & $N=7$ & $N=10$ \\
 \midrule
-BFS & 4 & 5 & referência de otimalidade (menos cliques) \\
-DFS & 4 & 63 & solução não ótima em $N=3$ \\
-Gulosa & 4 & 5 & coincide com BFS nestes casos \\
-A* & 4 & 5 & coincide com BFS nestes casos \\
-Subida da colina & --- & --- & falha frequentemente (mínimo local) \\
-Recozimento simulado & varia & varia & depende de semente e parâmetros \\
+BFS & 4 & 5 & --- & --- & --- \\
+DFS & 4 & 63 & 88973 & --- & --- \\
+Gulosa & 4 & 11 & 25 & --- & --- \\
+A* & 4 & 5 & 15 & --- & --- \\
+Subida da colina & --- & --- & --- & --- & --- \\
+Recozimento simulado & 24 & 231 & 2731 & --- & --- \\
 \bottomrule
 \end{tabular}
-\caption{Comprimento da solução ou falha (inicial todo zero; valores obtidos com a implementação entregue).}
+\caption{Número de passos (cliques) na solução retornada, ou ``---'' se não houve solução no tempo limite ou a busca local não convergiu. BFS é referência de otimalidade quando termina.}
 \label{tab:passos}
 \end{table}
 
-Para $N \geq 5$, a BFS tende a exaurir memória ou tempo porque o espaço de estados tem até $2^{N^2}$ configurações. Nesses casos, o relatório recomenda priorizar busca local ou aceitar limites explícitos de tempo, documentando a limitação.
+Na Tabela~\ref{tab:passos}, BFS não completou $N \geq 5$ dentro do limite de 25\,s por execução na bateria (o espaço de estados tem até $2^{N^2}$ configurações). A DFS em $N=5$ retornou solução com comprimento muito acima do ótimo de BFS (quando este existe). A busca gulosa em $N=3$ não reproduziu o ótimo de 5 passos do BFS (obteve 11 passos), ilustrando perda de otimalidade. O A* com a heurística usada encontrou 15 passos em $N=5$, ainda acima do ótimo de BFS. A subida da colina não encontrou solução em nenhum dos $N$ testados nesta configuração. O recozimento simulado encontrou solução até $N=5$, com sequências longas e não ótimas; para $N=7$ e $N=10$ não convergiu no tempo da execução registrada.
 
 \begin{table}[H]
 \centering
-\begin{tabular}{lcc}
+\small
+\begin{tabular}{lccccc}
 \toprule
-Métrica & BFS / DFS / Gulosa / A* & Busca local \\
+Algoritmo & $N=2$ (s) & $N=3$ (s) & $N=5$ (s) & $N=7$ (s) & $N=10$ (s) \\
 \midrule
-Garantia de solução mínima & BFS sim; demais não garantido & Não \\
-Memória & cresce com estados visitados & baixa (um estado corrente) \\
+BFS & 0{,}00018 & 0{,}0061 & $>25$ & $>25$ & $>25$ \\
+DFS & 0{,}000075 & 0{,}0026 & 23{,}8 & $>25$ & $>25$ \\
+Gulosa & 0{,}00019 & 0{,}0048 & 0{,}11 & $>25$ & $>25$ \\
+A* & 0{,}00020 & 0{,}0046 & 28{,}4 & $>25$ & $>25$ \\
+Subida da colina & 0{,}000043 & 0{,}000095 & 0{,}0014 & 0{,}0061 & 0{,}044 \\
+Recozimento simulado & 0{,}00020 & 0{,}0022 & 0{,}048 & 2{,}12 & 3{,}65 \\
 \bottomrule
 \end{tabular}
-\caption{Resumo qualitativo.}
+\caption{Tempo de parede por execução. Valores ``$>25$'' indicam interrupção por tempo na bateria (s). Subida da colina e SA em $N=7$ e $N=10$: tempo medido mesmo sem solução.}
 \label{tab:qual}
 \end{table}
 
 \section{Discussão}
 
-O crescimento exponencial do espaço de estados explica o colapso da viabilidade da BFS para tabuleiros maiores. A DFS pode achar solução rápido em algumas ordens de expansão, mas o comprimento pode ser muito pior que o ótimo. A gulosa e o A* com $h$ igual ao número de luzes apagadas comportaram-se bem nos exemplos pequenos, mas a heurística não assegura admissibilidade; outros tabuleiros iniciais podem revelar diferença em relação ao BFS.
+O crescimento exponencial do espaço de estados explica a inviabilidade prática de completar BFS, DFS, gulosa ou A* para $N$ maiores sem memória e tempo muito grandes; na bateria, limites de tempo explicitam esse corte. A DFS pode encerrar com solução em tempo moderado, porém com comprimento astronômico frente ao BFS (ex.: $N=5$, inicial zero). A gulosa com $h$ igual ao número de luzes apagadas não garante admissibilidade: em $N=3$ obteve-se 11 passos frente a 5 do BFS. O A* com a mesma $h$ manteve o ótimo em $N=3$, mas em $N=5$ o comprimento ficou acima do ótimo de BFS, coerente com heurística não admissível.
 
-A subida da colina falhou no exemplo $2 \times 2$ com inicial zero: não há movimento que reduza estritamente o número de zeros a partir desse estado sem um trajeto que primeiro piore e depois melhore, o que esse algoritmo não faz. O recozimento simulado, ao aceitar piores movimentos com certa probabilidade, conseguiu encontrar solução nesse caso, ao custo de sequências longas e não ótimas.
+A subida da colina não reduziu a energia a partir do estado inicial zero nos casos observados (mínimos locais ou platô). O recozimento simulado explorou melhor o espaço, porém com sequências longas e sem garantia de ótimo; para $N=7$ e $N=10$ não atingiu o objetivo nas execuções registradas.
 
 \section{Conclusão}
 
